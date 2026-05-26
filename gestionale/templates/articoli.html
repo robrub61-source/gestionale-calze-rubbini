@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1><i class="fa-solid fa-tags text-danger"></i> Anagrafica Articoli</h1>
+            <div class="subtitle">Modelli di calze elastiche e ausili — usati nei rinnovi</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header section-red"><i class="fa-solid fa-plus"></i> Nuovo articolo</div>
+                <div class="card-body">
+                    <form method="post" data-testid="form-articolo">
+                        <div class="mb-2">
+                            <label class="form-label">Nome articolo / modello <span class="text-danger">*</span></label>
+                            <input type="text" name="nome" required class="form-control" placeholder="es. Sigvaris Cotton Gambaletto K2" data-testid="input-art-nome">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Categoria</label>
+                            <select name="categoria" class="form-select" data-testid="input-art-categoria">
+                                <option value="">—</option>
+                                <option>Gambaletto</option>
+                                <option>Monocollant</option>
+                                <option>Collant</option>
+                                <option>Bracciale</option>
+                                <option>Altro</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Classe compressione (default)</label>
+                            <select name="classe_compressione" class="form-select" data-testid="input-art-classe">
+                                <option value="">—</option>
+                                <option>Riposante</option>
+                                <option>K1 (18-21 mmHg)</option>
+                                <option>K2 (23-32 mmHg)</option>
+                                <option>K3 (34-46 mmHg)</option>
+                                <option>K4 (oltre 49 mmHg)</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Prezzo default (€)</label>
+                            <input type="number" name="prezzo_default" step="0.01" min="0" value="0" class="form-control" data-testid="input-art-prezzo">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Note</label>
+                            <textarea name="note" rows="2" class="form-control" data-testid="input-art-note"></textarea>
+                        </div>
+                        <button class="btn btn-rubbini w-100" data-testid="btn-aggiungi-articolo"><i class="fa-solid fa-plus"></i> Aggiungi articolo</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header section-blue d-flex justify-content-between">
+                    <span><i class="fa-solid fa-list"></i> Elenco articoli</span>
+                    <span class="badge bg-light text-dark">{{ articoli|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table mb-0">
+                        <thead><tr>
+                            <th>Nome</th><th>Categoria</th><th>Classe</th><th class="text-end">Prezzo</th><th>Stato</th><th class="text-end">Azioni</th>
+                        </tr></thead>
+                        <tbody data-testid="articoli-list">
+                            {% for a in articoli %}
+                            <tr>
+                                <td><strong>{{ a.nome }}</strong>{% if a.note %}<br><small class="text-muted">{{ a.note }}</small>{% endif %}</td>
+                                <td>{{ a.categoria or '—' }}</td>
+                                <td>{{ a.classe_compressione or '—' }}</td>
+                                <td class="text-end">{{ '%.2f'|format(a.prezzo_default or 0) }} €</td>
+                                <td>
+                                    {% if a.attivo %}<span class="badge bg-success">Attivo</span>
+                                    {% else %}<span class="badge bg-secondary">Disattivato</span>{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-rubbini-outline" href="{{ url_for('articolo_modifica', art_id=a.id) }}" data-testid="btn-modifica-articolo-{{ a.id }}"><i class="fa-solid fa-pen"></i></a>
+                                    <form method="post" action="{{ url_for('articolo_toggle', art_id=a.id) }}" style="display:inline">
+                                        <button class="btn btn-sm btn-outline-secondary" title="{{ 'Disattiva' if a.attivo else 'Attiva' }}">
+                                            <i class="fa-solid fa-{{ 'toggle-on' if a.attivo else 'toggle-off' }}"></i>
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('articolo_elimina', art_id=a.id) }}" onsubmit="return confirm('Eliminare l\'articolo?');" style="display:inline">
+                                        <button class="btn btn-sm btn-outline-danger" title="Elimina"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center text-muted">Nessun articolo. Aggiungine uno!</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

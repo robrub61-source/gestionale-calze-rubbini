@@ -61,12 +61,23 @@
                                 <input type="date" name="data_scadenza" value="{{ suggerimento_rinnovo }}" class="form-control" id="data-scadenza" data-testid="input-data-scadenza">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Prodotto</label>
-                                <input type="text" name="prodotto" class="form-control" placeholder="es. Calza terapeutica" data-testid="input-prodotto">
+                                <label class="form-label">Articolo / Modello
+                                    <a href="{{ url_for('articoli') }}" target="_blank" class="text-decoration-none small" title="Gestisci articoli"><i class="fa-solid fa-gear"></i></a>
+                                </label>
+                                <select name="prodotto" class="form-select" id="select-articolo" data-testid="input-prodotto">
+                                    <option value="">— Seleziona articolo —</option>
+                                    {% for a in articoli %}
+                                    <option value="{{ a.nome }}"
+                                            data-categoria="{{ a.categoria or '' }}"
+                                            data-classe="{{ a.classe_compressione or '' }}"
+                                            data-prezzo="{{ '%.2f'|format(a.prezzo_default or 0) }}">{{ a.nome }}{% if a.categoria %} · {{ a.categoria }}{% endif %}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Selezionando un articolo si compilano automaticamente categoria, classe e prezzo.</small>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Tipo</label>
-                                <select name="tipo" class="form-select" data-testid="input-tipo">
+                                <label class="form-label">Categoria</label>
+                                <select name="tipo" class="form-select" id="select-categoria" data-testid="input-tipo">
                                     <option value="">—</option>
                                     <option>Gambaletto</option>
                                     <option>Monocollant</option>
@@ -77,7 +88,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Classe compressione</label>
-                                <select name="classe_compressione" class="form-select" data-testid="input-classe">
+                                <select name="classe_compressione" class="form-select" id="select-classe" data-testid="input-classe">
                                     <option value="">—</option>
                                     <option>Riposante</option>
                                     <option>K1 (18-21 mmHg)</option>
@@ -100,7 +111,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Prezzo (€)</label>
-                                <input type="number" name="prezzo" value="0" step="0.01" min="0" class="form-control" data-testid="input-prezzo">
+                                <input type="number" name="prezzo" id="input-prezzo" value="0" step="0.01" min="0" class="form-control" data-testid="input-prezzo">
                             </div>
                             <div class="col-md-5">
                                 <label class="form-label">Operatore</label>
@@ -162,7 +173,89 @@
                     {% endif %}
                 </div>
             </div>
+
+            {# STORICO CONTATTI #}
+            <div class="card mt-4" data-testid="card-contatti">
+                <div class="card-header section-amber d-flex justify-content-between">
+                    <span><i class="fa-solid fa-headset"></i> Storico contatti</span>
+                    <span>
+                        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modal-nuovo-contatto" data-testid="btn-nuovo-contatto"><i class="fa-solid fa-plus"></i> Aggiungi</button>
+                        <span class="badge bg-light text-dark ms-1">{{ contatti|length }}</span>
+                    </span>
+                </div>
+                <div class="card-body p-0">
+                    {% if contatti %}
+                    <table class="table mb-0">
+                        <thead><tr><th>Data</th><th>Esito</th><th>Operatore</th><th>Richiamare il</th><th>Note</th><th></th></tr></thead>
+                        <tbody>
+                        {% for c in contatti %}
+                            <tr>
+                                <td>{{ c.data_contatto[:10]|date_it }} <small class="text-muted">{{ c.data_contatto[11:16] }}</small></td>
+                                <td><span class="badge bg-{{ 'success' if c.esito=='Rinnovato' else 'info' if c.esito in ['Chiamato','Appuntamento fissato'] else 'warning text-dark' if c.esito in ['Non risponde','Rimandato'] else 'secondary' }}">{{ c.esito }}</span></td>
+                                <td>{{ c.operatore or '—' }}</td>
+                                <td>{{ c.richiamare_il|date_it or '—' }}</td>
+                                <td><small>{{ c.note or '' }}</small></td>
+                                <td>
+                                    <form method="post" action="{{ url_for('contatto_elimina', contatto_id=c.id) }}" onsubmit="return confirm('Eliminare il contatto?');" style="display:inline">
+                                        <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="empty-state"><i class="fa-regular fa-comments"></i><div>Nessun contatto registrato.</div></div>
+                    {% endif %}
+                </div>
+            </div>
         </div>
+    </div>
+</div>
+
+{# Modal nuovo contatto #}
+<div class="modal fade" id="modal-nuovo-contatto" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" action="{{ url_for('contatto_nuovo', cliente_id=cliente.id) }}" class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title"><i class="fa-solid fa-headset text-danger"></i> Nuovo contatto</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Esito <span class="text-danger">*</span></label>
+                    <select name="esito" required class="form-select" data-testid="select-esito-scheda">
+                        <option value="">— Seleziona esito —</option>
+                        <option>Chiamato</option>
+                        <option>Non risponde</option>
+                        <option>Numero non valido</option>
+                        <option>Appuntamento fissato</option>
+                        <option>Rimandato</option>
+                        <option>Rinnovato</option>
+                        <option>Non interessato</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Operatore</label>
+                    <select name="operatore" class="form-select">
+                        <option value="">— Seleziona —</option>
+                        {% for op in operatori %}<option>{{ op }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Richiamare il (opzionale)</label>
+                    <input type="date" name="richiamare_il" class="form-control">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Note</label>
+                    <textarea name="note" rows="2" class="form-control"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                <button type="submit" class="btn btn-rubbini" data-testid="btn-salva-contatto-scheda"><i class="fa-solid fa-floppy-disk"></i> Salva contatto</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -176,5 +269,21 @@ function updateScadenza(dataStr) {
     const g = String(d.getDate()).padStart(2, '0');
     document.getElementById('data-scadenza').value = `${y}-${m}-${g}`;
 }
+
+// Auto-fill al cambio articolo
+document.addEventListener('DOMContentLoaded', () => {
+    const selArt = document.getElementById('select-articolo');
+    if (!selArt) return;
+    selArt.addEventListener('change', () => {
+        const opt = selArt.selectedOptions[0];
+        if (!opt || !opt.value) return;
+        const cat = opt.getAttribute('data-categoria');
+        const cls = opt.getAttribute('data-classe');
+        const prz = opt.getAttribute('data-prezzo');
+        if (cat) document.getElementById('select-categoria').value = cat;
+        if (cls) document.getElementById('select-classe').value = cls;
+        if (prz && parseFloat(prz) > 0) document.getElementById('input-prezzo').value = prz;
+    });
+});
 </script>
 {% endblock %}

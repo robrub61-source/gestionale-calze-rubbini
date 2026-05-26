@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1><i class="fa-solid fa-pen text-danger"></i> Modifica Articolo</h1>
+            <div class="subtitle">{{ articolo.nome }}</div>
+        </div>
+        <a href="{{ url_for('articoli') }}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i> Indietro</a>
+    </div>
+
+    <form method="post" class="card" data-testid="form-articolo-modifica">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label">Nome articolo / modello <span class="text-danger">*</span></label>
+                    <input type="text" name="nome" required class="form-control" value="{{ articolo.nome }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Categoria</label>
+                    <select name="categoria" class="form-select">
+                        <option value="" {% if not articolo.categoria %}selected{% endif %}>—</option>
+                        {% for cat in ['Gambaletto','Monocollant','Collant','Bracciale','Altro'] %}
+                        <option {% if articolo.categoria==cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Classe compressione (default)</label>
+                    <select name="classe_compressione" class="form-select">
+                        <option value="" {% if not articolo.classe_compressione %}selected{% endif %}>—</option>
+                        {% for cls in ['Riposante','K1 (18-21 mmHg)','K2 (23-32 mmHg)','K3 (34-46 mmHg)','K4 (oltre 49 mmHg)'] %}
+                        <option {% if articolo.classe_compressione==cls %}selected{% endif %}>{{ cls }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Prezzo default (€)</label>
+                    <input type="number" name="prezzo_default" step="0.01" min="0" class="form-control" value="{{ '%.2f'|format(articolo.prezzo_default or 0) }}">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Note</label>
+                    <textarea name="note" rows="2" class="form-control">{{ articolo.note or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-end">
+            <button type="submit" class="btn btn-rubbini" data-testid="btn-salva-articolo"><i class="fa-solid fa-floppy-disk"></i> Salva modifiche</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

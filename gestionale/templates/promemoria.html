@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1><i class="fa-solid fa-bell-concierge text-danger"></i> Promemoria Scadenze</h1>
+            <div class="subtitle">Lista clienti da contattare per il rinnovo</div>
+        </div>
+    </div>
+
+    {# Tab filtri #}
+    <ul class="nav nav-tabs mb-3" data-testid="filter-tabs">
+        <li class="nav-item">
+            <a class="nav-link {% if filtro=='tutti' %}active{% endif %}" href="{{ url_for('promemoria', filtro='tutti') }}" data-testid="tab-tutti">
+                <i class="fa-solid fa-list"></i> Tutti (scaduti + prossimi 30gg)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if filtro=='oggi' %}active{% endif %}" href="{{ url_for('promemoria', filtro='oggi') }}" data-testid="tab-oggi">
+                <i class="fa-solid fa-bell"></i> Oggi <span class="badge bg-danger ms-1">{{ counters.oggi }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if filtro=='prossimi' %}active{% endif %}" href="{{ url_for('promemoria', filtro='prossimi') }}" data-testid="tab-prossimi">
+                <i class="fa-solid fa-hourglass-half"></i> Prossimi 10gg <span class="badge bg-warning text-dark ms-1">{{ counters.prossimi }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if filtro=='scaduti' %}active{% endif %}" href="{{ url_for('promemoria', filtro='scaduti') }}" data-testid="tab-scaduti">
+                <i class="fa-solid fa-triangle-exclamation"></i> Scaduti <span class="badge bg-secondary ms-1">{{ counters.scaduti }}</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="card mb-4">
+        <div class="card-body p-0">
+            {% if rows %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th>Cliente</th>
+                        <th>Telefono</th>
+                        <th>Scadenza</th>
+                        <th>Ultimo contatto</th>
+                        <th>Esito</th>
+                        <th class="text-end">Azioni</th>
+                    </tr></thead>
+                    <tbody data-testid="promemoria-list">
+                    {% for r in rows %}
+                        {% set st = r.data_scadenza|stato %}
+                        <tr data-testid="promemoria-row-{{ r.cliente_id }}">
+                            <td>
+                                <strong>{{ r.cognome }} {{ r.nome }}</strong>
+                                {% if r.citta %}<br><small class="text-muted"><i class="fa-solid fa-location-dot"></i> {{ r.citta }}</small>{% endif %}
+                            </td>
+                            <td>
+                                {% if r.telefono %}
+                                <a href="tel:{{ r.telefono }}" class="btn btn-sm btn-rubbini-blue" data-testid="tel-link-{{ r.cliente_id }}"><i class="fa-solid fa-phone"></i> {{ r.telefono }}</a>
+                                {% else %}<span class="text-muted">—</span>{% endif %}
+                                {% if r.email %}<br><small><a href="mailto:{{ r.email }}"><i class="fa-regular fa-envelope"></i> {{ r.email }}</a></small>{% endif %}
+                            </td>
+                            <td>
+                                <span class="badge-stato stato-{{ st }}">
+                                    {% if st=='scaduto' %}SCADUTO il
+                                    {% elif st=='oggi' %}OGGI
+                                    {% elif st=='in_scadenza' %}TRA POCO
+                                    {% else %}ATTIVO{% endif %}
+                                    {{ r.data_scadenza|date_it }}
+                                </span>
+                                {% if r.prodotto %}<br><small class="text-muted">{{ r.prodotto }}</small>{% endif %}
+                            </td>
+                            <td>
+                                {% if r.ultimo_contatto %}
+                                    {{ r.ultimo_contatto[:10]|date_it }}
+                                    {% if r.richiamare_il %}<br><small class="text-muted">Richiamare il {{ r.richiamare_il|date_it }}</small>{% endif %}
+                                {% else %}<span class="text-muted">Mai contattato</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if r.ultimo_esito %}
+                                    <span class="badge bg-{{ 'success' if r.ultimo_esito=='Rinnovato' else 'info' if r.ultimo_esito in ['Chiamato','Appuntamento fissato'] else 'warning text-dark' if r.ultimo_esito in ['Non risponde','Rimandato'] else 'secondary' }}">{{ r.ultimo_esito }}</span>
+                                {% else %}—{% endif %}
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-rubbini" data-bs-toggle="modal" data-bs-target="#modal-contatto-{{ r.cliente_id }}" data-testid="btn-registra-contatto-{{ r.cliente_id }}">
+                                    <i class="fa-solid fa-headset"></i> Registra contatto
+                                </button>
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('cliente_dettaglio', cliente_id=r.cliente_id) }}"><i class="fa-solid fa-folder-open"></i></a>
+                            </td>
+                        </tr>
+
+                        {# MODAL Registra contatto #}
+                        <div class="modal fade" id="modal-contatto-{{ r.cliente_id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form method="post" action="{{ url_for('contatto_nuovo', cliente_id=r.cliente_id) }}" class="modal-content">
+                                    <div class="modal-header bg-light">
+                                        <h5 class="modal-title"><i class="fa-solid fa-headset text-danger"></i> Registra contatto · {{ r.cognome }} {{ r.nome }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Esito <span class="text-danger">*</span></label>
+                                            <select name="esito" required class="form-select" data-testid="select-esito-{{ r.cliente_id }}">
+                                                <option value="">— Seleziona esito —</option>
+                                                <option>Chiamato</option>
+                                                <option>Non risponde</option>
+                                                <option>Numero non valido</option>
+                                                <option>Appuntamento fissato</option>
+                                                <option>Rimandato</option>
+                                                <option>Rinnovato</option>
+                                                <option>Non interessato</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Operatore</label>
+                                            <select name="operatore" class="form-select">
+                                                <option value="">— Seleziona —</option>
+                                                {% for op in operatori %}<option>{{ op }}</option>{% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Richiamare il (opzionale)</label>
+                                            <input type="date" name="richiamare_il" class="form-control">
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label">Note</label>
+                                            <textarea name="note" rows="2" class="form-control" placeholder="Dettagli della telefonata..."></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                                        <button type="submit" class="btn btn-rubbini" data-testid="btn-salva-contatto-{{ r.cliente_id }}"><i class="fa-solid fa-floppy-disk"></i> Salva contatto</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-regular fa-circle-check"></i>
+                <div>Nessun cliente da contattare in questa categoria.</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if contatti_stat %}
+    <div class="card">
+        <div class="card-header section-green"><i class="fa-solid fa-chart-pie"></i> Riepilogo contatti ultimi 30 giorni</div>
+        <div class="card-body p-0">
+            <table class="table mb-0">
+                <thead><tr><th>Esito</th><th class="text-end">Conteggio</th></tr></thead>
+                <tbody>
+                {% for s in contatti_stat %}
+                <tr><td>{{ s.esito }}</td><td class="text-end"><strong>{{ s.c }}</strong></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

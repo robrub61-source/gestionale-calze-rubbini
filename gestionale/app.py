@@ -106,9 +106,33 @@ def init_db():
             attivo INTEGER NOT NULL DEFAULT 1
         );
 
+        CREATE TABLE IF NOT EXISTS articoli (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL UNIQUE,
+            categoria TEXT,
+            classe_compressione TEXT,
+            prezzo_default REAL DEFAULT 0,
+            note TEXT,
+            attivo INTEGER NOT NULL DEFAULT 1,
+            data_creazione TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        );
+
+        CREATE TABLE IF NOT EXISTS contatti (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            cliente_id INTEGER NOT NULL,
+            data_contatto TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+            operatore TEXT,
+            esito TEXT NOT NULL,
+            richiamare_il TEXT,
+            note TEXT,
+            FOREIGN KEY(cliente_id) REFERENCES clienti(id) ON DELETE CASCADE
+        );
+
         CREATE INDEX IF NOT EXISTS idx_rinnovi_cliente ON rinnovi(cliente_id);
         CREATE INDEX IF NOT EXISTS idx_rinnovi_scadenza ON rinnovi(data_scadenza);
         CREATE INDEX IF NOT EXISTS idx_clienti_cognome ON clienti(cognome);
+        CREATE INDEX IF NOT EXISTS idx_contatti_cliente ON contatti(cliente_id);
+        CREATE INDEX IF NOT EXISTS idx_contatti_data ON contatti(data_contatto);
         """
     )
     # Inserisce operatori di default se la tabella è vuota
@@ -116,6 +140,28 @@ def init_db():
     if cur.fetchone()[0] == 0:
         for nome in DEFAULT_OPERATORI:
             cur.execute("INSERT OR IGNORE INTO operatori(nome) VALUES (?)", (nome,))
+    # Articoli di default
+    cur.execute("SELECT COUNT(*) FROM articoli")
+    if cur.fetchone()[0] == 0:
+        articoli_default = [
+            ("Sigvaris Cotton Gambaletto", "Gambaletto", "K2 (23-32 mmHg)", 65.00),
+            ("Sigvaris Cotton Monocollant", "Monocollant", "K2 (23-32 mmHg)", 78.50),
+            ("Sigvaris Cotton Collant", "Collant", "K2 (23-32 mmHg)", 95.00),
+            ("Solidea Marilyn Collant", "Collant", "K1 (18-21 mmHg)", 72.00),
+            ("Solidea Catherine Monocollant", "Monocollant", "K2 (23-32 mmHg)", 78.50),
+            ("Medi Mediven Plus Gambaletto", "Gambaletto", "K2 (23-32 mmHg)", 85.00),
+            ("Medi Mediven Forte Gambaletto", "Gambaletto", "K3 (34-46 mmHg)", 110.00),
+            ("Bauerfeind VenoTrain Micro Gambaletto", "Gambaletto", "K2 (23-32 mmHg)", 95.00),
+            ("Bauerfeind VenoTrain Soft Collant", "Collant", "K1 (18-21 mmHg)", 88.00),
+            ("Calza preventiva (riposante)", "Gambaletto", "Riposante", 32.00),
+            ("Bracciale linfatico Medi", "Bracciale", "K2 (23-32 mmHg)", 88.00),
+            ("Manicotto compressivo Solidea", "Bracciale", "K1 (18-21 mmHg)", 65.00),
+        ]
+        for nome, cat, cls, prz in articoli_default:
+            cur.execute(
+                "INSERT OR IGNORE INTO articoli(nome,categoria,classe_compressione,prezzo_default) VALUES (?,?,?,?)",
+                (nome, cat, cls, prz),
+            )
     conn.commit()
     conn.close()
 
@@ -158,6 +204,14 @@ def get_operatori_attivi():
     db = get_db()
     rows = db.execute("SELECT nome FROM operatori WHERE attivo=1 ORDER BY nome").fetchall()
     return [r["nome"] for r in rows]
+
+
+def get_articoli_attivi():
+    db = get_db()
+    rows = db.execute(
+        "SELECT * FROM articoli WHERE attivo=1 ORDER BY nome"
+    ).fetchall()
+    return rows
 
 
 def get_ultimo_rinnovo(db, cliente_id):
@@ -310,12 +364,18 @@ def cliente_dettaglio(cliente_id):
         (cliente_id,),
     ).fetchall()
     ultimo = rinnovi[0] if rinnovi else None
+    contatti = db.execute(
+        "SELECT * FROM contatti WHERE cliente_id=? ORDER BY data_contatto DESC, id DESC",
+        (cliente_id,),
+    ).fetchall()
     return render_template(
         "cliente_dettaglio.html",
         cliente=cliente,
         rinnovi=rinnovi,
         ultimo=ultimo,
+        contatti=contatti,
         operatori=get_operatori_attivi(),
+        articoli=get_articoli_attivi(),
         suggerimento_rinnovo=aggiungi_mesi(date.today().isoformat()),
     )
 
@@ -550,6 +610,214 @@ def operatore_elimina(op_id):
     db.commit()
     flash("Operatore eliminato.", "warning")
     return redirect(url_for("operatori"))
+
+
+# --------------------------------------------------------------------------
+# Rotte: Articoli (anagrafica modelli calze)
+# --------------------------------------------------------------------------
+@app.route("/articoli", methods=["GET", "POST"])
+def articoli():
+    db = get_db()
+    if request.method == "POST":
+        f = request.form
+        nome = f.get("nome", "").strip()
+        if not nome:
+            flash("Il nome dell'articolo è obbligatorio.", "danger")
+            return redirect(url_for("articoli"))
+        try:
+            db.execute(
+                """INSERT INTO articoli(nome,categoria,classe_compressione,prezzo_default,note)
+                   VALUES (?,?,?,?,?)""",
+                (
+                    nome,
+                    f.get("categoria", "").strip() or None,
+                    f.get("classe_compressione", "").strip() or None,
+                    float(f.get("prezzo_default") or 0),
+                    f.get("note", "").strip() or None,
+                ),
+            )
+            db.commit()
+            flash(f"Articolo '{nome}' aggiunto.", "success")
+        except sqlite3.IntegrityError:
+            flash(f"L'articolo '{nome}' esiste già.", "warning")
+        return redirect(url_for("articoli"))
+    lista = db.execute(
+        "SELECT * FROM articoli ORDER BY attivo DESC, categoria, nome"
+    ).fetchall()
+    return render_template("articoli.html", articoli=lista)
+
+
+@app.route("/articoli/<int:art_id>/modifica", methods=["GET", "POST"])
+def articolo_modifica(art_id):
+    db = get_db()
+    art = db.execute("SELECT * FROM articoli WHERE id=?", (art_id,)).fetchone()
+    if not art:
+        abort(404)
+    if request.method == "POST":
+        f = request.form
+        try:
+            db.execute(
+                """UPDATE articoli SET nome=?, categoria=?, classe_compressione=?,
+                                       prezzo_default=?, note=? WHERE id=?""",
+                (
+                    f.get("nome", "").strip(),
+                    f.get("categoria", "").strip() or None,
+                    f.get("classe_compressione", "").strip() or None,
+                    float(f.get("prezzo_default") or 0),
+                    f.get("note", "").strip() or None,
+                    art_id,
+                ),
+            )
+            db.commit()
+            flash("Articolo aggiornato.", "success")
+            return redirect(url_for("articoli"))
+        except sqlite3.IntegrityError:
+            flash("Nome articolo già esistente.", "danger")
+    return render_template("articolo_form.html", articolo=art)
+
+
+@app.route("/articoli/<int:art_id>/toggle", methods=["POST"])
+def articolo_toggle(art_id):
+    db = get_db()
+    row = db.execute("SELECT attivo FROM articoli WHERE id=?", (art_id,)).fetchone()
+    if not row:
+        abort(404)
+    db.execute("UPDATE articoli SET attivo=? WHERE id=?", (0 if row["attivo"] else 1, art_id))
+    db.commit()
+    return redirect(url_for("articoli"))
+
+
+@app.route("/articoli/<int:art_id>/elimina", methods=["POST"])
+def articolo_elimina(art_id):
+    db = get_db()
+    db.execute("DELETE FROM articoli WHERE id=?", (art_id,))
+    db.commit()
+    flash("Articolo eliminato.", "warning")
+    return redirect(url_for("articoli"))
+
+
+@app.route("/articoli.json")
+def articoli_json():
+    """Endpoint usato dal form rinnovi per auto-fill classe/prezzo."""
+    db = get_db()
+    rows = db.execute(
+        "SELECT id, nome, categoria, classe_compressione, prezzo_default "
+        "FROM articoli WHERE attivo=1 ORDER BY nome"
+    ).fetchall()
+    return jsonify([dict(r) for r in rows])
+
+
+# --------------------------------------------------------------------------
+# Rotte: Promemoria scadenze e contatti
+# --------------------------------------------------------------------------
+@app.route("/promemoria")
+def promemoria():
+    db = get_db()
+    oggi = date.today()
+    filtro = request.args.get("filtro", "tutti")  # tutti|oggi|prossimi|scaduti
+
+    base_query = """
+        SELECT c.id AS cliente_id, c.cognome, c.nome, c.telefono, c.email, c.citta,
+               r.data_rinnovo, r.data_scadenza, r.prodotto, r.operatore AS operatore_rinnovo,
+               (SELECT data_contatto FROM contatti WHERE cliente_id=c.id ORDER BY data_contatto DESC LIMIT 1) AS ultimo_contatto,
+               (SELECT esito FROM contatti WHERE cliente_id=c.id ORDER BY data_contatto DESC LIMIT 1) AS ultimo_esito,
+               (SELECT richiamare_il FROM contatti WHERE cliente_id=c.id ORDER BY data_contatto DESC LIMIT 1) AS richiamare_il
+        FROM clienti c
+        JOIN rinnovi r ON r.id = (
+            SELECT id FROM rinnovi WHERE cliente_id=c.id
+            ORDER BY data_scadenza DESC LIMIT 1
+        )
+    """
+    oggi_iso = oggi.isoformat()
+    limite_10gg = (oggi + timedelta(days=10)).isoformat()
+
+    if filtro == "oggi":
+        rows = db.execute(base_query + " WHERE r.data_scadenza = ? ORDER BY c.cognome", (oggi_iso,)).fetchall()
+    elif filtro == "prossimi":
+        rows = db.execute(
+            base_query + " WHERE r.data_scadenza > ? AND r.data_scadenza <= ? ORDER BY r.data_scadenza",
+            (oggi_iso, limite_10gg),
+        ).fetchall()
+    elif filtro == "scaduti":
+        rows = db.execute(
+            base_query + " WHERE r.data_scadenza < ? ORDER BY r.data_scadenza DESC", (oggi_iso,)
+        ).fetchall()
+    else:  # tutti = scaduti + oggi + prossimi 30 giorni (da contattare)
+        limite_30gg = (oggi + timedelta(days=30)).isoformat()
+        rows = db.execute(
+            base_query + " WHERE r.data_scadenza <= ? ORDER BY r.data_scadenza", (limite_30gg,)
+        ).fetchall()
+
+    # Conteggi per le tab
+    counters = {
+        "oggi": db.execute(
+            "SELECT COUNT(*) AS c FROM clienti c JOIN rinnovi r ON r.id=(SELECT id FROM rinnovi WHERE cliente_id=c.id ORDER BY data_scadenza DESC LIMIT 1) WHERE r.data_scadenza=?",
+            (oggi_iso,),
+        ).fetchone()["c"],
+        "prossimi": db.execute(
+            "SELECT COUNT(*) AS c FROM clienti c JOIN rinnovi r ON r.id=(SELECT id FROM rinnovi WHERE cliente_id=c.id ORDER BY data_scadenza DESC LIMIT 1) WHERE r.data_scadenza>? AND r.data_scadenza<=?",
+            (oggi_iso, limite_10gg),
+        ).fetchone()["c"],
+        "scaduti": db.execute(
+            "SELECT COUNT(*) AS c FROM clienti c JOIN rinnovi r ON r.id=(SELECT id FROM rinnovi WHERE cliente_id=c.id ORDER BY data_scadenza DESC LIMIT 1) WHERE r.data_scadenza<?",
+            (oggi_iso,),
+        ).fetchone()["c"],
+    }
+    # Statistiche contatti ultimi 30 giorni
+    da_30gg = (oggi - timedelta(days=30)).isoformat()
+    contatti_stat = db.execute(
+        """SELECT esito, COUNT(*) AS c FROM contatti
+           WHERE data_contatto >= ? GROUP BY esito ORDER BY c DESC""",
+        (da_30gg,),
+    ).fetchall()
+
+    return render_template(
+        "promemoria.html",
+        rows=rows,
+        filtro=filtro,
+        counters=counters,
+        operatori=get_operatori_attivi(),
+        contatti_stat=contatti_stat,
+        oggi=oggi,
+    )
+
+
+@app.route("/clienti/<int:cliente_id>/contatti/nuovo", methods=["POST"])
+def contatto_nuovo(cliente_id):
+    db = get_db()
+    if not db.execute("SELECT id FROM clienti WHERE id=?", (cliente_id,)).fetchone():
+        abort(404)
+    f = request.form
+    esito = f.get("esito", "").strip()
+    if not esito:
+        flash("Indica l'esito del contatto.", "danger")
+        return redirect(request.referrer or url_for("promemoria"))
+    db.execute(
+        """INSERT INTO contatti(cliente_id, operatore, esito, richiamare_il, note)
+           VALUES (?,?,?,?,?)""",
+        (
+            cliente_id,
+            f.get("operatore", "").strip() or None,
+            esito,
+            f.get("richiamare_il") or None,
+            f.get("note", "").strip() or None,
+        ),
+    )
+    db.commit()
+    flash(f"Contatto registrato: {esito}.", "success")
+    return redirect(request.referrer or url_for("promemoria"))
+
+
+@app.route("/contatti/<int:contatto_id>/elimina", methods=["POST"])
+def contatto_elimina(contatto_id):
+    db = get_db()
+    row = db.execute("SELECT cliente_id FROM contatti WHERE id=?", (contatto_id,)).fetchone()
+    if not row:
+        abort(404)
+    db.execute("DELETE FROM contatti WHERE id=?", (contatto_id,))
+    db.commit()
+    flash("Contatto eliminato.", "warning")
+    return redirect(request.referrer or url_for("cliente_dettaglio", cliente_id=row["cliente_id"]))
 
 
 # --------------------------------------------------------------------------

@@ -31,6 +31,23 @@ selezione operatore da menu a tendina e statistiche rinnovi.
 - Branding completo Ortopedia Rubbini 1832 (logo, colori rosso/azzurro)
 - 10 clienti + 30 rinnovi demo precaricati
 
+## Aggiornamento iterazione 2 (26/05/2026)
+- **Anagrafica Articoli** (`/articoli`): tabella `articoli` con nome,
+  categoria, classe compressione default, prezzo default, note, attivo/disattivo.
+  CRUD completo (aggiungi/modifica/disattiva/elimina). 12 articoli demo
+  precaricati (Sigvaris, Solidea, Medi, Bauerfeind, ecc.).
+- Dropdown articoli **dinamico nel form rinnovo** con **auto-fill JS** di
+  categoria/classe/prezzo selezionando il modello.
+- **Modulo Promemoria scadenze** (`/promemoria`): tab `tutti / oggi / prossimi
+  10gg / scaduti`; per ogni cliente: numero di telefono come `tel:` link
+  cliccabile, email `mailto:`, ultimo contatto + esito.
+- **Tabella `contatti`** con tracking esiti (Chiamato, Non risponde, Numero
+  non valido, Appuntamento fissato, Rimandato, Rinnovato, Non interessato),
+  operatore, "richiamare il", note.
+- **Modal "Registra contatto"** in scheda cliente + nella pagina Promemoria.
+- **Storico contatti** in scheda cliente.
+- Riepilogo contatti ultimi 30 giorni nella pagina Promemoria.
+
 ## Compilazione `.exe`
 ```bash
 pyinstaller --onefile --name "GestionaleCalze" --icon static/logo.png \
