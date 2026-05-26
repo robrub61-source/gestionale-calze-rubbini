@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1><i class="fa-solid fa-user-doctor text-danger"></i> Gestione Operatori</h1>
+            <div class="subtitle">Operatori disponibili nel menu a tendina dei rinnovi</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header section-red"><i class="fa-solid fa-plus"></i> Aggiungi operatore</div>
+                <div class="card-body">
+                    <form method="post" data-testid="form-operatore">
+                        <label class="form-label">Nome operatore</label>
+                        <input type="text" name="nome" required class="form-control mb-3" placeholder="es. Dott. Rossi" data-testid="input-nome-operatore">
+                        <button class="btn btn-rubbini w-100" data-testid="btn-aggiungi-operatore"><i class="fa-solid fa-plus"></i> Aggiungi</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header section-blue"><i class="fa-solid fa-list"></i> Elenco operatori</div>
+                <div class="card-body p-0">
+                    <table class="table mb-0">
+                        <thead><tr><th>Nome</th><th>Stato</th><th class="text-end">Azioni</th></tr></thead>
+                        <tbody data-testid="operatori-list">
+                            {% for op in operatori %}
+                            <tr>
+                                <td><strong>{{ op.nome }}</strong></td>
+                                <td>
+                                    {% if op.attivo %}<span class="badge bg-success">Attivo</span>
+                                    {% else %}<span class="badge bg-secondary">Disattivato</span>{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <form method="post" action="{{ url_for('operatore_toggle', op_id=op.id) }}" style="display:inline">
+                                        <button class="btn btn-sm btn-outline-secondary">
+                                            {% if op.attivo %}<i class="fa-solid fa-toggle-off"></i> Disattiva
+                                            {% else %}<i class="fa-solid fa-toggle-on"></i> Attiva{% endif %}
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('operatore_elimina', op_id=op.id) }}" onsubmit="return confirm('Eliminare l\'operatore?');" style="display:inline">
+                                        <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3" class="text-center text-muted">Nessun operatore.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

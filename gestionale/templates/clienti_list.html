@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1><i class="fa-solid fa-users text-danger"></i> Anagrafica Clienti</h1>
+            <div class="subtitle">{{ clienti|length }} clienti{% if q %} trovati per "{{ q }}"{% endif %}</div>
+        </div>
+        <a href="{{ url_for('cliente_nuovo') }}" class="btn btn-rubbini" data-testid="btn-nuovo-cliente"><i class="fa-solid fa-user-plus"></i> Nuovo Cliente</a>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" class="d-flex gap-2">
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Cerca per cognome, nome, telefono, codice fiscale, città..." data-testid="search-input">
+                <button class="btn btn-rubbini-blue" data-testid="search-btn"><i class="fa-solid fa-magnifying-glass"></i> Cerca</button>
+                {% if q %}<a href="{{ url_for('clienti_list') }}" class="btn btn-outline-secondary">Reset</a>{% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            {% if clienti %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th>Cognome e Nome</th>
+                        <th>Telefono</th>
+                        <th>Città</th>
+                        <th>Codice Fiscale</th>
+                        <th>Ultimo Rinnovo</th>
+                        <th>Prossima Scadenza</th>
+                        <th>Stato</th>
+                        <th class="text-end">Azioni</th>
+                    </tr></thead>
+                    <tbody data-testid="clienti-table-body">
+                    {% for c in clienti %}
+                        {% set st = c.prossima_scadenza|stato %}
+                        <tr data-testid="cliente-row-{{ c.id }}">
+                            <td><strong>{{ c.cognome }} {{ c.nome }}</strong></td>
+                            <td>{{ c.telefono or '—' }}</td>
+                            <td>{{ c.citta or '—' }}</td>
+                            <td>{{ c.codice_fiscale or '—' }}</td>
+                            <td>{{ c.ultimo_rinnovo|date_it or '—' }}</td>
+                            <td>{{ c.prossima_scadenza|date_it or '—' }}</td>
+                            <td>
+                                <span class="badge-stato stato-{{ st }}">
+                                    {% if st=='scaduto' %}SCADUTO
+                                    {% elif st=='oggi' %}OGGI
+                                    {% elif st=='in_scadenza' %}IN SCADENZA
+                                    {% elif st=='attivo' %}ATTIVO
+                                    {% else %}—{% endif %}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-rubbini-outline" href="{{ url_for('cliente_dettaglio', cliente_id=c.id) }}" data-testid="btn-apri-{{ c.id }}"><i class="fa-solid fa-folder-open"></i> Apri</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-user-slash"></i>
+                <div>Nessun cliente {% if q %}corrispondente alla ricerca{% else %}presente. Inizia inserendone uno!{% endif %}</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

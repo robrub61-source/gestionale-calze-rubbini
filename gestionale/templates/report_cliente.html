@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Report cliente · {{ cliente.cognome }} {{ cliente.nome }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { background:#fff; padding: 24px; font-family: "Segoe UI", Arial, sans-serif; color:#1f2733;}
+        .report-head { display:flex; align-items:center; gap:18px; border-bottom:3px solid #c8102e; padding-bottom:12px; margin-bottom:18px;}
+        .report-head img { height: 70px; }
+        h1 { font-size: 1.4rem; margin:0; color:#1d8db1;}
+        .meta { color:#5c6773; font-size:.9rem;}
+        .dati { display:grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin: 14px 0;}
+        .dati .lbl { color:#5c6773; font-weight:500; font-size:.85rem;}
+        .dati .val { font-weight:600;}
+        table { width:100%; border-collapse: collapse; margin-top: 12px; font-size:.9rem;}
+        th, td { border:1px solid #d8d3cb; padding: 6px 8px; text-align:left;}
+        th { background:#f5f1ea; }
+        .footer-info { margin-top: 24px; font-size:.78rem; color:#5c6773; border-top:1px solid #ddd; padding-top:10px;}
+        .actions { margin: 12px 0; }
+        @media print { .actions { display:none; } body { padding: 0; } }
+    </style>
+</head>
+<body>
+<div class="actions">
+    <button onclick="window.print()" class="btn btn-rubbini" style="background:#c8102e;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;">🖨 Stampa</button>
+    <button onclick="window.close()" style="background:#fff;border:1px solid #ccc;padding:8px 16px;border-radius:6px;cursor:pointer;">Chiudi</button>
+</div>
+<div class="report-head">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="Rubbini">
+    <div>
+        <h1>Scheda Cliente – Calze Terapeutiche</h1>
+        <div class="meta">Ortopedia Rubbini · Dal 1832 facciamo solo ortopedia · Stampato il {{ oggi|date_it }}</div>
+    </div>
+</div>
+
+<h2 style="font-size:1.15rem; color:#c8102e; margin:0 0 6px;">{{ cliente.cognome }} {{ cliente.nome }}</h2>
+
+<div class="dati">
+    <div><span class="lbl">Codice Fiscale:</span> <span class="val">{{ cliente.codice_fiscale or '—' }}</span></div>
+    <div><span class="lbl">Data di nascita:</span> <span class="val">{{ cliente.data_nascita|date_it or '—' }}</span></div>
+    <div><span class="lbl">Telefono:</span> <span class="val">{{ cliente.telefono or '—' }}</span></div>
+    <div><span class="lbl">Email:</span> <span class="val">{{ cliente.email or '—' }}</span></div>
+    <div><span class="lbl">Indirizzo:</span> <span class="val">{{ cliente.indirizzo or '—' }}</span></div>
+    <div><span class="lbl">Città:</span> <span class="val">{{ cliente.citta or '—' }} {{ cliente.cap or '' }}</span></div>
+    <div style="grid-column: span 2;"><span class="lbl">Note:</span> <span class="val">{{ cliente.note or '—' }}</span></div>
+</div>
+
+<h3 style="margin-top:18px; color:#1d8db1;">Storico rinnovi ({{ rinnovi|length }})</h3>
+{% if rinnovi %}
+<table>
+    <thead>
+        <tr>
+            <th>Data Rinnovo</th><th>Scadenza</th><th>Prodotto</th><th>Tipo</th>
+            <th>Classe</th><th>Taglia</th><th>Q.tà</th><th>Prezzo</th><th>Operatore</th><th>Note</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for r in rinnovi %}
+        <tr>
+            <td>{{ r.data_rinnovo|date_it }}</td>
+            <td>{{ r.data_scadenza|date_it }}</td>
+            <td>{{ r.prodotto or '—' }}</td>
+            <td>{{ r.tipo or '—' }}</td>
+            <td>{{ r.classe_compressione or '—' }}</td>
+            <td>{{ r.taglia or '—' }}</td>
+            <td>{{ r.quantita }}</td>
+            <td>{{ '%.2f'|format(r.prezzo or 0) }} €</td>
+            <td>{{ r.operatore or '—' }}</td>
+            <td>{{ r.note or '' }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p style="color:#5c6773;">Nessun rinnovo registrato.</p>
+{% endif %}
+
+<div class="footer-info">
+    Ortopedia Rubbini · Gestionale Calze Terapeutiche v{{ app_version }} · Documento riservato.
+</div>
+</body>
+</html>

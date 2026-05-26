@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1>
+                <i class="fa-solid fa-{% if cliente %}user-pen{% else %}user-plus{% endif %} text-danger"></i>
+                {{ 'Modifica Cliente' if cliente else 'Nuovo Cliente' }}
+            </h1>
+            <div class="subtitle">{{ 'Aggiorna i dati anagrafici' if cliente else 'Inserisci i dati anagrafici del nuovo cliente' }}</div>
+        </div>
+        <a href="{{ url_for('clienti_list') if not cliente else url_for('cliente_dettaglio', cliente_id=cliente.id) }}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i> Indietro</a>
+    </div>
+
+    <form method="post" class="card" data-testid="cliente-form">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Cognome <span class="text-danger">*</span></label>
+                    <input type="text" name="cognome" required class="form-control" value="{{ cliente.cognome if cliente else '' }}" data-testid="input-cognome">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Nome <span class="text-danger">*</span></label>
+                    <input type="text" name="nome" required class="form-control" value="{{ cliente.nome if cliente else '' }}" data-testid="input-nome">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Codice Fiscale</label>
+                    <input type="text" name="codice_fiscale" maxlength="16" class="form-control text-uppercase" value="{{ cliente.codice_fiscale or '' if cliente else '' }}" data-testid="input-cf">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Data di nascita</label>
+                    <input type="date" name="data_nascita" class="form-control" value="{{ cliente.data_nascita or '' if cliente else '' }}" data-testid="input-nascita">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Telefono</label>
+                    <input type="text" name="telefono" class="form-control" value="{{ cliente.telefono or '' if cliente else '' }}" data-testid="input-telefono">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" value="{{ cliente.email or '' if cliente else '' }}" data-testid="input-email">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Indirizzo</label>
+                    <input type="text" name="indirizzo" class="form-control" value="{{ cliente.indirizzo or '' if cliente else '' }}" data-testid="input-indirizzo">
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Città</label>
+                    <input type="text" name="citta" class="form-control" value="{{ cliente.citta or '' if cliente else '' }}" data-testid="input-citta">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">CAP</label>
+                    <input type="text" name="cap" class="form-control" value="{{ cliente.cap or '' if cliente else '' }}" data-testid="input-cap">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Note</label>
+                    <textarea name="note" class="form-control" rows="3" data-testid="input-note">{{ cliente.note or '' if cliente else '' }}</textarea>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between">
+            {% if cliente %}
+            <form method="post" action="{{ url_for('cliente_elimina', cliente_id=cliente.id) }}" onsubmit="return confirm('Eliminare definitivamente il cliente e tutti i suoi rinnovi?');" style="display:inline">
+                <button type="submit" class="btn btn-outline-danger" data-testid="btn-elimina-cliente"><i class="fa-solid fa-trash"></i> Elimina cliente</button>
+            </form>
+            {% else %}<span></span>{% endif %}
+            <button type="submit" class="btn btn-rubbini" data-testid="btn-salva-cliente"><i class="fa-solid fa-floppy-disk"></i> Salva</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

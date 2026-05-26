@@ -1,0 +1,233 @@
+/* Ortopedia Rubbini - Gestionale Calze Terapeutiche */
+:root {
+    --rubbini-red: #c8102e;
+    --rubbini-red-dark: #9a0c23;
+    --rubbini-blue: #4ec6e7;
+    --rubbini-blue-dark: #1d8db1;
+    --rubbini-cream: #fdf9f3;
+    --rubbini-ink: #1f2733;
+    --rubbini-muted: #5c6773;
+    --rubbini-border: #e5e2dc;
+}
+
+body {
+    background: var(--rubbini-cream);
+    color: var(--rubbini-ink);
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+main { flex: 1; }
+
+/* NAVBAR */
+.navbar-rubbini {
+    background: linear-gradient(180deg, #ffffff 0%, #fbfaf6 100%);
+    border-bottom: 3px solid var(--rubbini-red);
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.navbar-rubbini .navbar-brand { color: var(--rubbini-ink); }
+.navbar-rubbini .brand-logo {
+    height: 46px;
+    width: auto;
+    object-fit: contain;
+}
+.navbar-rubbini .brand-title {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--rubbini-blue-dark);
+    line-height: 1;
+}
+.navbar-rubbini .brand-sub {
+    font-size: .75rem;
+    color: var(--rubbini-muted);
+}
+.navbar-rubbini .nav-link {
+    color: var(--rubbini-ink) !important;
+    font-weight: 500;
+    padding: .5rem .9rem;
+    border-radius: 6px;
+    transition: background .15s ease;
+}
+.navbar-rubbini .nav-link:hover {
+    background: rgba(200,16,46,.08);
+    color: var(--rubbini-red) !important;
+}
+.navbar-rubbini .nav-link.text-light {
+    color: var(--rubbini-muted) !important;
+}
+
+/* FOOTER */
+.footer-rubbini {
+    background: #fff;
+    border-top: 1px solid var(--rubbini-border);
+    color: var(--rubbini-muted);
+    margin-top: 2rem;
+}
+
+/* CARDS */
+.card {
+    border: 1px solid var(--rubbini-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.03);
+}
+.card-header {
+    background: #fff;
+    border-bottom: 1px solid var(--rubbini-border);
+    font-weight: 600;
+}
+.card-header.section-red {
+    background: linear-gradient(90deg, var(--rubbini-red), var(--rubbini-red-dark));
+    color: #fff;
+    border-bottom: none;
+}
+.card-header.section-blue {
+    background: linear-gradient(90deg, var(--rubbini-blue), var(--rubbini-blue-dark));
+    color: #fff;
+    border-bottom: none;
+}
+.card-header.section-amber {
+    background: linear-gradient(90deg, #f0a830, #d18118);
+    color: #fff;
+    border-bottom: none;
+}
+.card-header.section-green {
+    background: linear-gradient(90deg, #2fb37a, #1d8a5a);
+    color: #fff;
+    border-bottom: none;
+}
+
+/* KPI */
+.kpi {
+    background: #fff;
+    border: 1px solid var(--rubbini-border);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+}
+.kpi .kpi-icon {
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 1.4rem;
+    color: #fff;
+}
+.kpi-icon.red { background: var(--rubbini-red); }
+.kpi-icon.blue { background: var(--rubbini-blue-dark); }
+.kpi-icon.amber { background: #d18118; }
+.kpi-icon.green { background: #1d8a5a; }
+.kpi .kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1; color: var(--rubbini-ink); }
+.kpi .kpi-label { font-size: .82rem; color: var(--rubbini-muted); text-transform: uppercase; letter-spacing: .5px; }
+
+/* TABLE */
+.table {
+    background: #fff;
+    margin-bottom: 0;
+}
+.table > :not(caption) > * > * {
+    padding: .65rem .75rem;
+    vertical-align: middle;
+}
+.table thead th {
+    background: #f5f1ea;
+    color: var(--rubbini-ink);
+    text-transform: uppercase;
+    font-size: .75rem;
+    letter-spacing: .5px;
+    border-bottom: 2px solid var(--rubbini-border);
+}
+.table tbody tr:hover { background: #fbf6ed; }
+
+/* BADGE STATO */
+.badge-stato {
+    font-size: .78rem;
+    padding: .35em .65em;
+    border-radius: 12px;
+    font-weight: 600;
+}
+.stato-scaduto { background: #f8d7da; color: #9a0c23; }
+.stato-oggi { background: var(--rubbini-red); color: #fff; }
+.stato-in_scadenza { background: #fff3cd; color: #8a5a00; }
+.stato-attivo { background: #d4edda; color: #155724; }
+.stato-nessuno { background: #e9ecef; color: #6c757d; }
+
+/* BUTTONS */
+.btn-rubbini {
+    background: var(--rubbini-red);
+    color: #fff;
+    border: none;
+}
+.btn-rubbini:hover { background: var(--rubbini-red-dark); color: #fff; }
+.btn-rubbini-outline {
+    border: 1px solid var(--rubbini-red);
+    color: var(--rubbini-red);
+    background: #fff;
+}
+.btn-rubbini-outline:hover { background: var(--rubbini-red); color: #fff; }
+.btn-rubbini-blue {
+    background: var(--rubbini-blue-dark);
+    color: #fff;
+    border: none;
+}
+.btn-rubbini-blue:hover { background: #156a85; color: #fff; }
+
+/* FORMS */
+.form-label { font-weight: 500; color: var(--rubbini-ink); margin-bottom: .25rem; }
+.form-control, .form-select {
+    border: 1px solid #d8d3cb;
+    border-radius: 6px;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--rubbini-blue);
+    box-shadow: 0 0 0 .2rem rgba(78,198,231,.25);
+}
+
+/* PAGE HEADER */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.2rem;
+    padding-bottom: .8rem;
+    border-bottom: 2px solid var(--rubbini-red);
+}
+.page-header h1 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--rubbini-ink);
+}
+.page-header .subtitle { color: var(--rubbini-muted); font-size: .9rem; }
+
+/* CLIENTE SCHEDA */
+.scheda-cliente .info-row {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    padding: .55rem 0;
+    border-bottom: 1px dashed var(--rubbini-border);
+}
+.scheda-cliente .info-row:last-child { border-bottom: none; }
+.scheda-cliente .info-label { color: var(--rubbini-muted); font-weight: 500; }
+.scheda-cliente .info-value { color: var(--rubbini-ink); font-weight: 500; }
+
+/* PRINT */
+@media print {
+    .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { box-shadow: none; border: 1px solid #ccc; }
+    .container-fluid, main { padding: 0 !important; }
+}
+
+/* Empty state */
+.empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--rubbini-muted);
+}
+.empty-state i { font-size: 2.5rem; opacity: .4; margin-bottom: .5rem; }

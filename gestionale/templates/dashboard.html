@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1><i class="fa-solid fa-gauge-high text-danger"></i> Dashboard</h1>
+            <div class="subtitle">Monitoraggio scadenze e fidelizzazione clienti</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('cliente_nuovo') }}" class="btn btn-rubbini" data-testid="btn-nuovo-cliente-dash"><i class="fa-solid fa-plus"></i> Nuovo Cliente</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="kpi" data-testid="kpi-clienti">
+                <div class="kpi-icon blue"><i class="fa-solid fa-users"></i></div>
+                <div>
+                    <div class="kpi-value">{{ tot_clienti }}</div>
+                    <div class="kpi-label">Clienti totali</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi" data-testid="kpi-rinnovi">
+                <div class="kpi-icon green"><i class="fa-solid fa-rotate"></i></div>
+                <div>
+                    <div class="kpi-value">{{ tot_rinnovi }}</div>
+                    <div class="kpi-label">Rinnovi registrati</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi" data-testid="kpi-oggi">
+                <div class="kpi-icon red"><i class="fa-solid fa-bell"></i></div>
+                <div>
+                    <div class="kpi-value">{{ scadenze_oggi|length }}</div>
+                    <div class="kpi-label">Scadenze oggi</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi" data-testid="kpi-prossime">
+                <div class="kpi-icon amber"><i class="fa-solid fa-hourglass-half"></i></div>
+                <div>
+                    <div class="kpi-value">{{ prossime_scadenze|length }}</div>
+                    <div class="kpi-label">Prossimi 10 giorni</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# SCADENZE OGGI #}
+    <div class="card mb-4" data-testid="card-scadenze-oggi">
+        <div class="card-header section-red d-flex justify-content-between align-items-center">
+            <span><i class="fa-solid fa-bell"></i> Scadenze di oggi</span>
+            <span class="badge bg-light text-dark">{{ scadenze_oggi|length }}</span>
+        </div>
+        <div class="card-body p-0">
+            {% if scadenze_oggi %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th>Cliente</th><th>Telefono</th><th>Città</th><th>Prodotto</th><th>Operatore</th><th>Scadenza</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                    {% for r in scadenze_oggi %}
+                        <tr>
+                            <td><strong>{{ r.cognome }} {{ r.nome }}</strong></td>
+                            <td>{{ r.telefono or '—' }}</td>
+                            <td>{{ r.citta or '—' }}</td>
+                            <td>{{ r.prodotto or '—' }}</td>
+                            <td>{{ r.operatore or '—' }}</td>
+                            <td><span class="badge-stato stato-oggi">OGGI · {{ r.data_scadenza|date_it }}</span></td>
+                            <td><a class="btn btn-sm btn-rubbini-outline" href="{{ url_for('cliente_dettaglio', cliente_id=r.cliente_id) }}"><i class="fa-solid fa-eye"></i> Apri</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fa-regular fa-circle-check"></i><div>Nessuna scadenza per oggi.</div></div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# PROSSIMI 10 GIORNI #}
+    <div class="card mb-4" data-testid="card-prossime">
+        <div class="card-header section-amber d-flex justify-content-between align-items-center">
+            <span><i class="fa-solid fa-hourglass-half"></i> Prossime scadenze (10 giorni)</span>
+            <span class="badge bg-light text-dark">{{ prossime_scadenze|length }}</span>
+        </div>
+        <div class="card-body p-0">
+            {% if prossime_scadenze %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th>Cliente</th><th>Telefono</th><th>Città</th><th>Prodotto</th><th>Operatore</th><th>Scadenza</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                    {% for r in prossime_scadenze %}
+                        <tr>
+                            <td><strong>{{ r.cognome }} {{ r.nome }}</strong></td>
+                            <td>{{ r.telefono or '—' }}</td>
+                            <td>{{ r.citta or '—' }}</td>
+                            <td>{{ r.prodotto or '—' }}</td>
+                            <td>{{ r.operatore or '—' }}</td>
+                            <td><span class="badge-stato stato-in_scadenza">{{ r.data_scadenza|date_it }}</span></td>
+                            <td><a class="btn btn-sm btn-rubbini-outline" href="{{ url_for('cliente_dettaglio', cliente_id=r.cliente_id) }}"><i class="fa-solid fa-eye"></i> Apri</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fa-regular fa-calendar"></i><div>Nessuna scadenza nei prossimi 10 giorni.</div></div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# SCADUTI #}
+    <div class="card mb-4" data-testid="card-scaduti">
+        <div class="card-header section-blue d-flex justify-content-between align-items-center">
+            <span><i class="fa-solid fa-triangle-exclamation"></i> Clienti con rinnovo scaduto</span>
+            <span class="badge bg-light text-dark">{{ scaduti|length }}</span>
+        </div>
+        <div class="card-body p-0">
+            {% if scaduti %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr>
+                        <th>Cliente</th><th>Telefono</th><th>Città</th><th>Prodotto</th><th>Operatore</th><th>Scaduto il</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                    {% for r in scaduti[:50] %}
+                        <tr>
+                            <td><strong>{{ r.cognome }} {{ r.nome }}</strong></td>
+                            <td>{{ r.telefono or '—' }}</td>
+                            <td>{{ r.citta or '—' }}</td>
+                            <td>{{ r.prodotto or '—' }}</td>
+                            <td>{{ r.operatore or '—' }}</td>
+                            <td><span class="badge-stato stato-scaduto">{{ r.data_scadenza|date_it }}</span></td>
+                            <td><a class="btn btn-sm btn-rubbini-outline" href="{{ url_for('cliente_dettaglio', cliente_id=r.cliente_id) }}"><i class="fa-solid fa-eye"></i> Apri</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if scaduti|length > 50 %}
+            <div class="p-2 text-center text-muted small">Mostrati i primi 50 di {{ scaduti|length }}</div>
+            {% endif %}
+            {% else %}
+            <div class="empty-state"><i class="fa-regular fa-thumbs-up"></i><div>Nessun cliente scaduto. Ottimo lavoro!</div></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

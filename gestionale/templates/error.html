@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container text-center py-5">
+    <h1 class="display-4 text-danger">{{ code }}</h1>
+    <p class="lead">{{ msg }}</p>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-rubbini"><i class="fa-solid fa-house"></i> Torna alla dashboard</a>
+</div>
+{% endblock %}
